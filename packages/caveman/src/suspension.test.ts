@@ -26,13 +26,17 @@ type Command = { handler: (args: string, ctx: unknown) => unknown };
 function createHarness(home: string, entries: unknown[] = []) {
 	const handlers = new Map<string, Handler>();
 	const commands = new Map<string, Command>();
+	const emitted: unknown[] = [];
 	const bus: Array<(data: unknown) => void> = [];
 	const events = {
 		on: (_channel: string, handler: (data: unknown) => void) => {
 			bus.push(handler);
 			return () => void bus.splice(bus.indexOf(handler), 1);
 		},
-		emit: (_channel: string, data: unknown) => bus.forEach(handler => handler(data)),
+		emit: (_channel: string, data: unknown) => {
+			emitted.push(data);
+			bus.forEach(handler => handler(data));
+		},
 	};
 	const pi = {
 		events,
@@ -51,6 +55,7 @@ function createHarness(home: string, entries: unknown[] = []) {
 	return {
 		entries,
 		events,
+		emitted,
 		fire: (name: string, event: unknown = {}) => handlers.get(name)!(event, ctx),
 		command: (args: string) => commands.get("caveman")!.handler(args, ctx),
 		injected: async () => ((await handlers.get("before_agent_start")!({ systemPrompt: ["BASE"] }, ctx)) as { systemPrompt: string[] } | undefined)?.systemPrompt.length === 2,
@@ -105,5 +110,19 @@ describe("Caveman suspension by pstack", () => {
 		suspendInstructionModes(h.events, "pstack", ["ponytail"]);
 		h.events.emit("codesook/instruction-mode-suspension/v1", { protocol: 2, source: "pstack", modes: ["caveman"] });
 		expect(await h.injected()).toBe(true);
+	});
+});
+describe("Caveman Shared Display", () => {
+	it("publishes the active Mode Level and removes its segment on shutdown", async () => {
+		const h = createHarness(makeHome());
+		h.events.emit("codesook/shared-display/v1", { protocol: 1, kind: "host", epoch: "session-1", active: true });
+		await h.fire("session_start");
+		const segment = h.emitted.filter(
+			message => typeof message === "object" && message !== null &&
+				"kind" in message && message.kind === "snapshot" && "source" in message && message.source === "caveman",
+		).at(-1);
+		expect(segment).toMatchObject({ sequence: { frames: expect.arrayContaining([[expect.stringContaining("caveman")]]) } });
+		await h.fire("session_shutdown");
+		expect(h.emitted.at(-1)).toMatchObject({ kind: "snapshot", source: "caveman", sequence: null });
 	});
 });

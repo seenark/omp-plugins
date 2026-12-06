@@ -20,3 +20,4 @@ packages/*/bun.lockb
 .beads-credential-key
 .beads/proxieddb/
 *.gate.lock*
+__pycache__/

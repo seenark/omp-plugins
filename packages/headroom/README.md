@@ -14,7 +14,7 @@ Quota and subscription usage are not included.
 
 ## Requirements
 
-- Bun 1.4.0 or newer for local development;
+- Bun 1.4.4 or newer for local development;
 - OMP 19.4.0 or newer;
 - `@oh-my-pi/pi-coding-agent`, `@oh-my-pi/pi-tui`, and `@oh-my-pi/pi-ai` `>=19.4.0`;
 - externally managed Headroom proxy reachable at configured URL.

@@ -1,4 +1,4 @@
-#!/usr/bin/env -S uv run --quiet --with pyte==0.8.2 python3
+#!/usr/bin/env python3
 """Drive a TUI in a background PTY and read its rendered screen.
 
   omp-pty start  RUN_DIR [--cols N] [--rows N] [--cwd DIR] -- CMD...

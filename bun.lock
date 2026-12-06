@@ -15,7 +15,7 @@
     },
     "packages/beads": {
       "name": "@codesook/omp-beads",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "dependencies": {
         "@codesook/omp-shared-display": "^2.0.0",
       },
@@ -97,7 +97,7 @@
     },
     "packages/headroom": {
       "name": "@codesook/omp-headroom",
-      "version": "3.0.0",
+      "version": "3.0.1",
       "dependencies": {
         "@codesook/omp-shared-display": "^2.0.0",
       },
@@ -117,7 +117,7 @@
     },
     "packages/ponytail": {
       "name": "@codesook/omp-ponytail",
-      "version": "3.0.0",
+      "version": "3.0.1",
       "dependencies": {
         "@codesook/omp-shared-display": "^2.0.0",
       },
@@ -153,7 +153,7 @@
     },
     "packages/prompt-border-style": {
       "name": "@codesook/omp-prompt-border-style",
-      "version": "3.0.0",
+      "version": "3.0.1",
       "dependencies": {
         "@codesook/omp-shared-display": "^2.0.0",
       },
@@ -171,7 +171,7 @@
     },
     "packages/pstack": {
       "name": "@codesook/omp-pstack",
-      "version": "1.4.0",
+      "version": "1.4.1",
       "dependencies": {
         "@codesook/omp-shared-display": "^2.0.0",
       },
@@ -208,7 +208,7 @@
     },
     "packages/shared-display": {
       "name": "@codesook/omp-shared-display",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "devDependencies": {
         "@oh-my-pi/pi-coding-agent": "19.4.0",
         "@oh-my-pi/pi-tui": "19.4.0",
@@ -222,7 +222,7 @@
     },
     "packages/skill-stats": {
       "name": "@codesook/omp-skill-stats",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "dependencies": {
         "@codesook/omp-shared-display": "^2.0.0",
       },

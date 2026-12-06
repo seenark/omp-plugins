@@ -16,6 +16,7 @@ As a published package:
 omp plugin install npm:@codesook/omp-ponytail
 ```
 
+Requires OMP and pi-tui `>=19.4.0`. Subagent inheritance uses the OMP 19 `ctx.agent` identity.
 From the repository, select the `ponytail` feature (opt-in): `omp plugin install 'github:seenark/omp-plugins[ponytail]'`. Requires OMP and pi-tui `>=19.4.0`.
 
 ## Mode Levels and commands
@@ -47,7 +48,7 @@ A subagent starts at its parent's current level, including `off`, and records th
 
 Upstream aliases these to `/skill:<name>`. OMP expands `/skill:` only for text typed into its input, never for a message an extension sends, so each command here sends the skill itself: the vendored body (frontmatter removed) in the message shape OMP builds for a user-invoked skill, followed by `User: <text>` when you pass text. While the agent is busy the message is queued as a follow-up, as in Upstream. They are one-shot and never change the Mode Level.
 
-**Skill registration.** OMP plugin `features` accept `extensions`, `tools`, `hooks` and `commands` entries but no `skills` entry (`PluginFeature` in OMP's `extensibility/plugins/types.ts`), and `resources_discover` (the extension hook that could return `skillPaths`) is declared but never emitted by OMP 18.6.1. OMP picks up skills only from a `skills/` directory at the root of an installed package. Installing this package on its own (`omp plugin install npm:@codesook/omp-ponytail` or the `packages/ponytail` path) therefore also lists the six vendored skills as `/skill:ponytail*`, while installing the repository root with the `ponytail` feature does not, because the root has no `skills/`. The helper commands work in both cases, so they are the supported way to run the skills.
+**Skill registration.** OMP 19.4 has no `skills` entry in plugin feature manifests. Extensions can publish skill paths through the `resources_discover` event, but Ponytail does not register that event. OMP also reads skills from a `skills/` directory at the root of an installed package. Installing this package alone therefore discovers the six vendored skills as `/skill:ponytail*`. The repository root has no root-level `skills/` directory, so its Ponytail feature does not. Use the helper commands in either installation.
 
 ## Suspension by pstack
 

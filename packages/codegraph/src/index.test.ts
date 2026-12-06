@@ -29,7 +29,7 @@ test("turn refresh preserves prior prompt entries and switches to suppressed pro
 		getActiveTools: () => ["mcp__codegraph_explore"],
 	} as unknown as ExtensionAPI;
 	// This public-hook fixture needs only cwd and the native status surface.
-	const context = { cwd: first, hasUI: true, ui: { setStatus: (key: string, text?: string) => footer.set(key, text) } } as unknown as ExtensionContext;
+	const context = { cwd: first, mode: "tui", hasUI: true, ui: { setStatus: (key: string, text?: string) => footer.set(key, text) } } as unknown as ExtensionContext;
 	codegraphExtension(pi, { globalConfigPath: path.join(directory, "global.json") });
 	await handlers.get("session_start")!({}, context);
 	const previous = ["Repository instruction", "Other plugin instruction"];
@@ -42,4 +42,5 @@ test("turn refresh preserves prior prompt entries and switches to suppressed pro
 	expect(suppressed).toBeUndefined();
 	expect(footer.get("codegraph")).toBeUndefined();
 	await handlers.get("session_shutdown")!({}, context);
+	expect(footer.get("codegraph")).toBeUndefined();
 });

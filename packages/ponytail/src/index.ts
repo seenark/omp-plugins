@@ -56,12 +56,6 @@ export interface PonytailExtensionOptions {
 	packageAssetDirectory?: string;
 }
 
-// `ctx.agent` exists from OMP 18.3.2; older hosts report undefined and skip subagent inheritance.
-function agentIdentity(ctx: ExtensionContext): { id: string; parentId?: string } | undefined {
-	if (!("agent" in ctx) || !isRecord(ctx.agent) || typeof ctx.agent.id !== "string") return undefined;
-	return { id: ctx.agent.id, parentId: typeof ctx.agent.parentId === "string" ? ctx.agent.parentId : undefined };
-}
-
 function notify(pi: ExtensionAPI, ctx: ExtensionContext | undefined, level: "info" | "warning" | "error", message: string): void {
 	if (ctx?.hasUI) {
 		ctx.ui.notify(message, level);
@@ -145,17 +139,16 @@ export default function ponytailExtension(pi: ExtensionAPI, options: PonytailExt
 		const entryMode = readPonytailSessionMode(ctx.sessionManager.getBranch());
 		sessionModeExplicit = entryMode !== undefined;
 		mode = entryMode ?? defaultMode();
-		const agent = agentIdentity(ctx);
-		const parentMode = inheritFromParent && !sessionModeExplicit && agent?.parentId ? agentModes.get(agent.parentId)?.() : undefined;
+		const agent = ctx.agent;
+		const parentMode = inheritFromParent && !sessionModeExplicit && agent.parentId ? agentModes.get(agent.parentId)?.() : undefined;
 		if (parentMode !== undefined) {
 			sessionModeExplicit = true;
 			mode = parentMode;
 			pi.appendEntry(PONYTAIL_SESSION_ENTRY, { mode });
 		}
-		if (agent) {
-			agentModes.set(agent.id, currentMode);
-			agentId = agent.id;
-		}
+		agentModes.set(agent.id, currentMode);
+		agentId = agent.id;
+
 		active = false;
 		await syncDisplay(ctx);
 	};

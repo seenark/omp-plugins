@@ -33,7 +33,7 @@ Each store holds `uses.jsonl` (append-only, one record per use), `imported.jsonl
 | `/skill-stats project reset [skill]` | The same in the current project's store |
 | `/skill-stats import` | Read existing session history once |
 
-Without a UI every subcommand prints the same text through a notification.
+Outside the interactive TUI, dashboards print their report in a notification, including RPC hosts that support dialogs but cannot mount custom views.
 
 ### Dashboard
 

@@ -19,7 +19,8 @@ FEATURE_COUNT="$(jq -r '.omp.features | length' "$REPO/package.json")"
 op="${1:-}"; run_id="${2:-}"
 [[ -n "$op" && -n "$run_id" && "$run_id" =~ ^[A-Za-z0-9_-]+$ ]] || { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 RUN="/tmp/omp-verify/$run_id"
-SCRATCH_HOME="$RUN/home"; PROJECT="$RUN/project"; PTY="$RUN/pty"
+SCRATCH_HOME="$RUN/home"; PROJECT="$RUN/project"; PTY="$RUN/pty"; VENV="$RUN/venv"
+[[ -x "$VENV/bin/python" ]] && export PATH="$VENV/bin:$PATH"
 EVID="/tmp/omp-verify-evidence/$run_id"
 
 # Every omp call runs with scratch HOME and none of the parent session's agent/XDG overrides.
@@ -29,10 +30,20 @@ SCRUB=(env -u PI_CODING_AGENT_DIR -u PI_SESSION_DIR -u PI_SESSION_FILE -u PI_SES
 	HOME="$SCRATCH_HOME" TERM=xterm-256color)
 scratch() { "${SCRUB[@]}" "$@"; }
 
-child_env() { /bin/ps -wwE -o command= -p "$(cat "$PTY/child.pid" 2>/dev/null)" 2>/dev/null; }
+child_env() {
+	if [[ $(uname -s) == Darwin ]]; then
+		/bin/ps -wwE -o command= -p "$(cat "$PTY/child.pid" 2>/dev/null)" 2>/dev/null
+	else
+		/bin/ps eww -o args= -p "$(cat "$PTY/child.pid" 2>/dev/null)" 2>/dev/null
+	fi
+}
 
-ours() { # PIDs whose environment carries our scratch HOME (/bin/ps -E shows env of the caller's own processes)
-	/bin/ps -axwwE -o pid=,command= 2>/dev/null | awk -v h=" HOME=$SCRATCH_HOME" 'index($0 " ", h " ") { print $1 }'
+ours() { # Only processes whose environment carries this run's scratch HOME.
+	if [[ $(uname -s) == Darwin ]]; then
+		/bin/ps -axwwE -o pid=,command= 2>/dev/null
+	else
+		/bin/ps axeww -o pid=,args= 2>/dev/null
+	fi | awk -v h=" HOME=$SCRATCH_HOME" 'index($0 " ", h " ") { print $1 }'
 }
 
 start_omp() { # $1: regex the first painted screen must match
@@ -46,8 +57,12 @@ start_omp() { # $1: regex the first painted screen must match
 case "$op" in
 launch)
 	if [[ -S "$PTY/ctl.sock" ]]; then echo "verify-omp: $run_id already running; run doctor or cleanup" >&2; exit 1; fi
-	command -v omp >/dev/null && command -v uv >/dev/null || { echo "verify-omp: need omp and uv on PATH" >&2; exit 1; }
+	command -v omp >/dev/null && command -v python3 >/dev/null || { echo "verify-omp: need omp and python3 on PATH" >&2; exit 1; }
+	[[ $(omp --version) == omp/19.1.0 ]] || { echo "verify-omp: this checkout needs omp/19.1.0; found $(omp --version)" >&2; exit 1; }
 	mkdir -p "$SCRATCH_HOME/.omp/agent" "$PROJECT" "$EVID"
+	python3 -m venv "$VENV"
+	"$VENV/bin/python" -m pip install --quiet 'pyte==0.8.2'
+	export PATH="$VENV/bin:$PATH"
 	printf 'setupVersion: 3\n' >"$SCRATCH_HOME/.omp/agent/config.yml" # skips the first-run onboarding wizard; omp 18.18 added an update scene at version 3
 	git -C "$PROJECT" init -q
 	scratch omp plugin link "$REPO" >/dev/null
@@ -76,6 +91,11 @@ doctor)
 	# Bail before any omp call: omp recreates a missing HOME, which would make doctor write.
 	[[ -d "$SCRATCH_HOME" ]] || { echo "FAIL  scratch dir $RUN exists (not launched or already cleaned)"; exit 1; }
 	echo "ok    scratch dir $RUN exists"
+	check "PTY Python has pyte" '"$VENV/bin/python" -c "import pyte" 2>/dev/null'
+	check "compatible omp 19.1.0" '[[ "$(omp --version)" == omp/19.1.0 ]]'
+	if [[ $(uname -s) == Linux ]]; then
+		check "child uses selected omp binary" '[[ "$(readlink -f "/proc/$(cat "$PTY/child.pid" 2>/dev/null)/exe")" == "$(readlink -f "$(command -v omp)")" ]]'
+	fi
 	check "pty server socket" '[[ -S "$PTY/ctl.sock" ]]'
 	check "pty server pid alive" 'kill -0 "$(cat "$PTY/server.pid" 2>/dev/null)" 2>/dev/null'
 	check "omp child alive (pid $(cat "$PTY/child.pid" 2>/dev/null || echo ?))" '"$OMP_PTY" status "$PTY" 2>/dev/null | grep -q -E "\"exited\": ?null"'
@@ -90,6 +110,7 @@ doctor)
 	exit "$fail"
 	;;
 env)
+	printf 'export PATH=%q:$PATH\n' "$VENV/bin"
 	printf 'export RUN_ID=%q PTY=%q SCRATCH_HOME=%q PROJECT=%q EVID=%q OMP_PTY=%q\n' "$run_id" "$PTY" "$SCRATCH_HOME" "$PROJECT" "$EVID" "$OMP_PTY"
 	;;
 cleanup)

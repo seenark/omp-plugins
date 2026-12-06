@@ -12,19 +12,28 @@ Other surfaces are not covered here. The `packages/theme-catppuccin` installer C
 Scripts (run from the repo root):
 
 - `.omp/skills/verify-omp-plugins/scripts/verify-omp`: lifecycle (`launch`, `restart`, `doctor`, `env`, `cleanup`).
-- `.omp/skills/verify-omp-plugins/scripts/omp-pty`: PTY driver (`submit`, `send`, `key`, `wait`, `scroll-until`, `screen`, `status`, `stop`). It runs through `uv run --with pyte==0.8.2`, and the first call downloads pyte into the uv cache.
+- `.omp/skills/verify-omp-plugins/scripts/omp-pty`: PTY driver (`submit`, `send`, `key`, `wait`, `scroll-until`, `screen`, `status`, `stop`). `launch` creates a disposable Python venv and installs `pyte==0.8.2` for this driver; the first launch needs package-index access.
 - `.omp/skills/verify-omp-plugins/features/<feature>.sh`: one-command journeys for `process-monitor`, `skill-stats` and `beads` (see Journeys).
 
-Requirements on `PATH`: `omp` (proved on 19.1.0), `uv`, `git`, `bash`. macOS `/bin/ps` is used to check the child's environment.
+Requirements on `PATH`: `omp/19.1.0`, `python3` with `venv`/`pip`, `jq`, `git`, `bash`. `omp/19.4.0` fails to load this checkout's extensions (`matchesKey`, `Text`, and `getSettingsListTheme` are missing from its bundled modules); do not drive its unextended editor. The helpers use `ps` to inspect the child environment on Linux or macOS.
 
 ## Launch
 
 ```sh
-.omp/skills/verify-omp-plugins/scripts/verify-omp launch r1      # r1 = any [A-Za-z0-9_-]+ run id
-eval "$(.omp/skills/verify-omp-plugins/scripts/verify-omp env r1)" # exports RUN_ID PTY SCRATCH_HOME PROJECT EVID OMP_PTY
+# Linux x64 when omp/19.1.0 is not already on PATH: keep the verified binary inside this run's scratch directory.
+RUN_ID=r1
+mkdir -p "/tmp/omp-verify/$RUN_ID/runtime"
+curl -fsSL 'https://github.com/can1357/oh-my-pi/releases/download/v19.1.0/omp-linux-x64' -o "/tmp/omp-verify/$RUN_ID/runtime/omp"
+echo "be2b45c437b623e15c29b1f8c98aacb842f92118196454b5e9eed884359e9a01  /tmp/omp-verify/$RUN_ID/runtime/omp" | sha256sum -c -
+chmod +x "/tmp/omp-verify/$RUN_ID/runtime/omp"
+export PATH="/tmp/omp-verify/$RUN_ID/runtime:$PATH"
+.omp/skills/verify-omp-plugins/scripts/verify-omp launch "$RUN_ID"
+eval "$(.omp/skills/verify-omp-plugins/scripts/verify-omp env "$RUN_ID")" # exports PATH, RUN_ID, PTY, SCRATCH_HOME, PROJECT, EVID, OMP_PTY
 ```
 
-What `launch` does, from an empty directory, in about 7 s:
+If `omp --version` already prints `omp/19.1.0`, skip the download and run the last two commands. On macOS use an existing `omp/19.1.0` on `PATH`; the Linux asset is not executable there. A failed download or launch still needs `verify-omp cleanup "$RUN_ID"`. The binary downloaded above is removed with the scratch directory.
+
+What `launch` does, from an empty scratch directory, in about 30 s (package-index access required for `pyte`):
 
 1. Creates `/tmp/omp-verify/r1/{home,project}` and writes `home/.omp/agent/config.yml` with `setupVersion: 3`. Without that line, omp opens its first-run onboarding wizard instead of the editor. A newer omp that adds a setup scene raises the version again: doctor then fails `screen past onboarding`, and the number here must follow.
 2. Runs `git init` in `project/`, which is the cwd omp starts in.
@@ -48,9 +57,10 @@ Run it first whenever anything looks off. It is read-only.
 .omp/skills/verify-omp-plugins/scripts/verify-omp doctor r1
 ```
 
-Every line must be `ok`, and the exit code must be 0. It checks:
+All checks must be `ok` and the exit code must be 0; the final `info` line identifies the run. Doctor checks:
 
 - the scratch dir and PTY socket exist;
+- `pyte` is importable from the run's isolated Python venv and `omp` is version 19.1.0 (on Linux, its live child is the same executable);
 - the PTY server pid and omp child pid are alive;
 - the child's environment has `HOME=$SCRATCH_HOME` and no `PI_SESSION_FILE`/`PI_SESSION_ID`;
 - `omp-plugins` and `@codesook/omp-pstack` in the scratch HOME are symlinks to this checkout;
@@ -104,7 +114,7 @@ A feature file ends in a scripted journey when its flow is long enough to be wor
 .omp/skills/verify-omp-plugins/scripts/verify-omp cleanup r1
 ```
 
-Each script saves every screen to `$EVID/<feature>/NN-step.txt`, prints `PASS <step>` per step, and stops with a non-zero exit at the first failed step, printing `FAIL <step> (line N)` to stderr. The journeys write into one scratch HOME, so launch a fresh run per journey. `process-monitor.sh` starts stand-in processes and kills only those, by recorded PID, after checking with `/bin/ps -wwE` that each still carries the environment marker it was started with. `process-monitor.sh` and `skill-stats.sh` restart omp once each on the same scratch HOME. `beads.sh` needs `bd` on `PATH`.
+Each script saves every screen to `$EVID/<feature>/NN-step.txt`, prints `PASS <step>` per step, and stops with a non-zero exit at the first failed step, printing `FAIL <step> (line N)` to stderr. The journeys write into one scratch HOME, so launch a fresh run per journey. `process-monitor.sh` needs `lsof`, starts stand-in processes and kills only those, by recorded PID, after checking with `ps` that each still carries the environment marker it was started with. `process-monitor.sh` and `skill-stats.sh` restart omp once each on the same scratch HOME. `beads.sh` needs `bd` on `PATH`.
 
 ## Evidence
 

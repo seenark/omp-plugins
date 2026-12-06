@@ -9,7 +9,7 @@ Vocabulary: see `CONTEXT.md`. Feature names: `headroom`, `prompt-border-style`, 
 Run and record the results (all read-only):
 
 ```sh
-bun --version                    # need >= 1.4.0
+bun --version                    # need >= 1.4.4
 omp --version                    # need >= 19.4.0
 omp plugin list                  # installed plugins and enabled features
 which docker bd rtk codegraph    # missing binary prints nothing

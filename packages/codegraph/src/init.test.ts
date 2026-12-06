@@ -170,6 +170,8 @@ test("normal detection never creates project data or policy before explicit init
 	const fixture = commandFixture(nativeDataAdapter(() => fixture.project), true);
 	expect(await fixture.turn()).toBeUndefined();
 	await fixture.run("status");
+	expect(fixture.notifications.at(-1)?.text).toContain("CodeGraph: uninitialized");
+	expect(fixture.notifications.at(-1)?.text).toContain("Integration Project:");
 	expect(existsSync(path.join(fixture.project, ".codegraph"))).toBe(false);
 	expect(existsSync(path.join(fixture.project, ".omp"))).toBe(false);
 });

@@ -1,6 +1,6 @@
 # @codesook/omp-shared-display
 
-Opt-in OMP extension that owns `codesook-shared-display` widget and versioned EventBus snapshot protocol for Ponytail, Caveman, Headroom, RTK, CodeGraph, Beads, pstack, and process-monitor producers. Default source order preserves that sequence. Beads source support requires version 1.2.0 or newer; pstack source support requires 1.3.0 or newer; process-monitor source support requires 1.4.0 or newer.
+Opt-in OMP 19.4.0+ extension that owns `codesook-shared-display` widget and versioned EventBus snapshot protocol for Ponytail, Caveman, Headroom, RTK, CodeGraph, Beads, pstack, and process-monitor producers. Default source order preserves that sequence. Beads source support requires version 1.2.0 or newer; pstack source support requires 1.3.0 or newer; process-monitor source support requires 1.4.0 or newer.
 
 Side-effect-free client and root config helpers:
 

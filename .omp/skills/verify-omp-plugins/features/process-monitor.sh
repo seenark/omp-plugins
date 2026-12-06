@@ -27,7 +27,7 @@ screen_has() { local s; s=$("$OMP_PTY" screen "$PTY"); grep -Eq -- "$1" <<<"$s";
 screen_lacks() { if screen_has "$1"; then echo "unexpected on screen: $1" >&2; return 1; fi; }
 
 STANDINS=() # "pid|ENV=value" for every stand-in this script started
-has_marker() { local e; e=$(/bin/ps -wwE -o command= -p "$1" 2>/dev/null || true); grep -Eq " $2( |\$)" <<<"$e"; }
+has_marker() { local e; if [[ $(uname -s) == Darwin ]]; then e=$(/bin/ps -wwE -o command= -p "$1" 2>/dev/null || true); else e=$(/bin/ps eww -o args= -p "$1" 2>/dev/null || true); fi; grep -Eq " $2( |\$)" <<<"$e"; }
 reap() { # PID: kill a recorded stand-in, but only while it still carries its marker
 	local entry
 	for entry in ${STANDINS[@]+"${STANDINS[@]}"}; do

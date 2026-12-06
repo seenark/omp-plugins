@@ -5,8 +5,8 @@ This directory is the maintained source for verifying what users see from the om
 ## Baseline preconditions
 
 - Launch with `.omp/skills/verify-omp-plugins/scripts/verify-omp launch <run-id>`, then `eval "$(.omp/skills/verify-omp-plugins/scripts/verify-omp env <run-id>)"`.
-- `verify-omp doctor <run-id>` prints only `ok` lines and exits 0.
-- The scratch HOME starts empty. Every plugin uses its shipped defaults: Ponytail `full`, Caveman `caveman`, Headroom enabled at `http://127.0.0.1:8788` with no proxy running, every omp-plugins feature enabled, and pstack linked.
+- `verify-omp doctor <run-id>` prints `ok` checks followed by an `info` line and exits 0.
+- The scratch HOME starts empty. Every plugin uses its shipped defaults: Ponytail `full`, Caveman `caveman`, Headroom enabled at `http://127.0.0.1:8788` (its availability depends on the host), every omp-plugins feature enabled, and pstack linked.
 - No model is configured. The editor header shows `no-model`.
 - Never drive an instance that this verification run did not launch.
 

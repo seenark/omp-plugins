@@ -1,6 +1,6 @@
 {
 	"name": "@codesook/omp-skill-stats",
-	"version": "2.0.0",
+	"version": "2.0.1",
 	"type": "module",
 	"description": "Skill Use recording and /skill-stats dashboards for oh-my-pi",
 	"license": "MIT",

@@ -17,7 +17,7 @@ omp plugin install github:seenark/omp-pstack             # latest release
 omp plugin install 'github:seenark/omp-pstack#v<version>' # pinned release
 ```
 
-Requires OMP `>=18.11.1`. Shared Display, Caveman and Ponytail come from the root `omp-plugins` install (`github:seenark/omp-plugins`); pstack works without them, but then shows no Status Segment and cannot suspend the modes.
+Requires OMP `>=19.4.0`. Shared Display, Caveman and Ponytail come from the root `omp-plugins` install (`github:seenark/omp-plugins`); pstack works without them, but then shows no Status Segment and cannot suspend the modes.
 
 Do not install pstack from `github:seenark/omp-plugins#<ref>`. OMP keeps one plugin per git repository, so that install evicts the root `omp-plugins` plugin, and reinstalling the root evicts pstack.
 

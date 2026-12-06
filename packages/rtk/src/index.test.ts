@@ -18,6 +18,7 @@ function fixture(rtkVersion: string | null = "rtk 0.51.0") {
 	const root = mkdtempSync(path.join(os.tmpdir(), "omp-rtk-ext-"));
 	directories.push(root);
 	const sessionsRoot = path.join(root, "sessions");
+	let sessionId = "s1";
 	const handlers = new Map<string, Handler>();
 	const listeners = new Set<(data: unknown) => void>();
 	const events: SharedDisplayEvents = {
@@ -42,12 +43,15 @@ function fixture(rtkVersion: string | null = "rtk 0.51.0") {
 			return { code: 0, stdout: args[1]!.slice(marker.length).endsWith("git status") ? `${marker}rtk git status\n` : "", stderr: "", killed: false };
 		},
 	} as unknown as ExtensionAPI;
-	const context = { hasUI: false, sessionManager: { getSessionId: () => "s1" }, ui: { notify: () => {} } } as unknown as ExtensionContext;
+	const context = { hasUI: false, sessionManager: { getSessionId: () => sessionId }, ui: { notify: () => {} } } as unknown as ExtensionContext;
 	rtkExtension(pi, { configPath: path.join(root, "config.json"), sessionsRoot });
-	const fire = (name: string, event: unknown = {}) => handlers.get(name)!(event, context);
-	const startSession = async () => {
-		await fire("session_start");
-		await fire("before_agent_start", { systemPrompt: [] }); // settles the rtk availability check
+	const fire = (name: string, event: unknown = {}, id = sessionId) => {
+		sessionId = id;
+		return handlers.get(name)!(event, context);
+	};
+	const startSession = async (id = sessionId) => {
+		await fire("session_start", {}, id);
+		await fire("before_agent_start", { systemPrompt: [] }, id); // settles the rtk availability check
 		events.emit(CHANNEL, { protocol: 1, kind: "host", epoch: "e", active: true });
 		events.emit(CHANNEL, { protocol: 1, kind: "request", epoch: "e" });
 	};
@@ -132,6 +136,30 @@ test("live config change turns RTK off and hides the segment", async () => {
 	events.emit(CODESOOK_OMP_CONFIG_CHANGED, { config: { version: 1, display: { rtk: { visible: false } }, behavior: {} } });
 	expect(snapshots.at(-1)).toBeNull();
 	await fire("session_shutdown");
+});
+test("switching Agent Sessions publishes only that session's RTK Savings", async () => {
+	const { events, sessionsRoot, snapshots, fire, startSession } = fixture();
+	await startSession();
+	const firstDb = new Database(path.join(sessionsRoot, "s1", "history.db"));
+	firstDb.run("CREATE TABLE commands (id INTEGER PRIMARY KEY, input_tokens INTEGER, saved_tokens INTEGER)");
+	firstDb.run("INSERT INTO commands (input_tokens, saved_tokens) VALUES (1000, 900)");
+	firstDb.close();
+
+	await fire("session_switch", {}, "s2");
+	await fire("before_agent_start", { systemPrompt: [] }, "s2");
+	events.emit(CHANNEL, { protocol: 1, kind: "host", epoch: "e", active: true });
+	events.emit(CHANNEL, { protocol: 1, kind: "request", epoch: "e" });
+	expect(snapshots.at(-1)).toBe("✂ rtk 0 saved · 0 cmds");
+	const secondDb = new Database(path.join(sessionsRoot, "s2", "history.db"));
+	secondDb.run("CREATE TABLE commands (id INTEGER PRIMARY KEY, input_tokens INTEGER, saved_tokens INTEGER)");
+	secondDb.run("INSERT INTO commands (input_tokens, saved_tokens) VALUES (100, 25)");
+	secondDb.close();
+	const call = { type: "tool_call", toolName: "bash", toolCallId: "c2", input: { command: "git status" } };
+	await fire("tool_call", call, "s2");
+	await fire("tool_execution_end", { toolCallId: "c2", toolName: "bash" }, "s2");
+	expect(snapshots.at(-1)).toBe("✂ rtk 25 saved · 1 cmds");
+	await fire("session_shutdown", {}, "s2");
+	expect(snapshots.at(-1)).toBeNull();
 });
 
 test("session start prunes stale sessions but keeps the current one", async () => {
